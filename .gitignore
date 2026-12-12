@@ -10,6 +10,7 @@ node_modules/
 .env.*
 *.log
 *.apk
+!Mobile_app/Jarvis-AI-Agent.apk
 *.keystore
 *.jks
 *.pem
