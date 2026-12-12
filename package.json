@@ -1,0 +1,44 @@
+{
+  "name": "vj-ai-agent",
+  "version": "0.2.0",
+  "description": "VJ-AI Agent — Desktop AI assistant with local Ollama, external APIs, and Node.js browser automation with visual mouse pointer.",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "build": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.vj.aiagent",
+    "productName": "VJ-AI Agent",
+    "icon": "logo/logo.png",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "logo/**/*",
+      "package.json",
+      "README.md"
+    ],
+    "win": {
+      "icon": "logo/logo.png",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "VJ-AI-Agent-${version}-Windows.${ext}"
+    }
+  },
+  "dependencies": {
+    "playwright-core": "^1.52.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.12"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "jarvis-mobile-adb-agent",
+  "version": "1.0.0",
+  "description": "Jarvis Mobile AI Agent — Android app automation over ADB (Maps directions, Gmail reader, all installed apps).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

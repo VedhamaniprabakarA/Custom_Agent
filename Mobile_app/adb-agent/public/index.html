@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jarvis Mobile AI Agent</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="mobile-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <span class="brand-mark">
+          <img src="logo.png" alt="Jarvis Mobile Logo" />
+        </span>
+        <div>
+          <div class="brand-title">JARVIS MOBILE</div>
+          <div id="device-status" class="brand-sub">Checking Android device…</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="refresh-device-btn" class="icon-pill" type="button" title="Refresh device & models">⟳</button>
+        <button id="inspect-btn" class="icon-pill" type="button" title="Inspect Phone Screen & Apps">📱</button>
+        <button id="models-btn" class="btn-outline" type="button">Models</button>
+      </div>
+    </header>
+
+    <section class="toolbar">
+      <select id="model-select" class="input-control model-select"></select>
+      <label class="toggle-chip" title="Automatically run safe navigation and screen-read steps">
+        <input id="auto-step-toggle" type="checkbox" checked />
+        <span>Auto-run nav/read</span>
+      </label>
+      <button id="new-chat-btn" class="btn-ghost-sm" type="button">New</button>
+    </section>
+
+    <section class="quick-prompts" aria-label="Quick examples">
+      <button class="chip" data-prompt="Open Google Maps and start driving directions to the nearest airport">🗺️ Maps Directions</button>
+      <button class="chip" data-prompt="Open Gmail application and read the latest email">📧 Read Latest Gmail</button>
+      <button class="chip" data-prompt="List all installed third-party apps on my phone">📦 List Apps</button>
+      <button class="chip" data-prompt="Read what is currently on my phone screen">👁️ Read Screen</button>
+    </section>
+
+    <main id="transcript" class="transcript" aria-live="polite"></main>
+
+    <footer class="composer">
+      <div class="composer-box">
+        <textarea
+          id="prompt-input"
+          rows="2"
+          placeholder="Tell Jarvis: 'Open Maps to Pune Station' or 'Open Gmail and read latest mail'…"
+        ></textarea>
+        <div class="composer-row">
+          <span id="status-text" class="status-label">Ready</span>
+          <button id="send-btn" class="btn-primary" type="button">Send</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Models Modal -->
+  <div id="models-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>AI Models</h3>
+        <button id="close-models-x" class="icon-pill" type="button">✕</button>
+      </div>
+      <div id="saved-models-list" class="list-box"></div>
+      <form id="add-model-form" class="form-grid">
+        <input id="m-label" class="input-control" type="text" placeholder="Display name (e.g. Groq Llama / Gemini)" required />
+        <select id="m-provider" class="input-control"></select>
+        <input id="m-id" class="input-control" type="text" placeholder="Model ID (e.g. gpt-4o-mini, gemini-2.5-flash)" required />
+        <input id="m-endpoint" class="input-control" type="url" placeholder="API Base URL" required />
+        <input id="m-key" class="input-control" type="password" placeholder="API Key" required />
+        <div id="m-error" class="error-box hidden"></div>
+        <button class="btn-primary" type="submit">Add API Model</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Inspector Modal -->
+  <div id="inspect-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-tall">
+      <div class="modal-head">
+        <h3>Phone Screen &amp; Apps</h3>
+        <button id="close-inspect-x" class="icon-pill" type="button">✕</button>
+      </div>
+      <div class="tab-row">
+        <button id="tab-screen-btn" class="tab-btn active" type="button">Live Screen Nodes</button>
+        <button id="tab-apps-btn" class="tab-btn" type="button">Installed Apps</button>
+      </div>
+      <pre id="inspect-output" class="inspect-pre">Click a tab to inspect the connected phone…</pre>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

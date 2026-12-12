@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis-AI Agent</title>
+  <link rel="icon" type="image/png" href="../../logo/logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">
+          <img class="brand-logo" src="../../logo/logo.png" alt="Jarvis-AI Agent logo" />
+        </span>
+        <div>
+          <div class="brand-title">Jarvis-AI AGENT</div>
+          <div class="brand-sub">Desktop &amp; Browser Assistant</div>
+        </div>
+      </div>
+
+      <section class="side-section">
+        <label class="section-label" for="model-select">ACTIVE MODEL</label>
+        <select id="model-select" class="input-control"></select>
+        <div class="btn-stack">
+          <button id="refresh-models-btn" class="btn btn-secondary" type="button">Refresh local models</button>
+          <button id="manage-models-btn" class="btn btn-secondary" type="button">Manage API models</button>
+        </div>
+      </section>
+
+      <section class="status-panel">
+        <div class="status-row">
+          <span id="ollama-dot" class="dot dot-idle"></span>
+          <span id="connection-status" class="status-text">Checking local models…</span>
+        </div>
+        <div class="status-row">
+          <span id="api-dot" class="dot dot-idle"></span>
+          <span id="api-status" class="status-text">0 API models configured</span>
+        </div>
+        <div class="status-row browser-row">
+          <span id="browser-dot" class="dot dot-idle"></span>
+          <span id="browser-status" class="status-text">Browser pointer: Idle</span>
+          <button id="close-browser-btn" class="btn-mini hidden" type="button" title="Close automated browser">Close</button>
+        </div>
+      </section>
+
+      <div class="sidebar-spacer"></div>
+
+      <section class="policy-card">
+        <div class="policy-title">ACTION POLICY</div>
+        <p class="policy-body">
+          Windows and browser actions require your explicit approval.
+          Automated browser interactions display a live mouse pointer.
+        </p>
+      </section>
+
+      <button id="new-chat-btn" class="btn btn-ghost" type="button">New conversation</button>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 class="app-title">Jarvis-AI Agent</h1>
+          <span id="active-model-chip" class="model-chip">No model selected</span>
+        </div>
+        <div id="status-pill" class="status-pill">
+          <span class="pill-dot"></span>
+          <span id="status-text">Ready</span>
+        </div>
+      </header>
+
+      <div id="transcript" class="transcript" aria-live="polite"></div>
+
+      <footer class="composer-wrap">
+        <div class="composer-box">
+          <textarea
+            id="prompt-input"
+            class="prompt-input"
+            rows="2"
+            placeholder="Ask Agent to research, automate browser clicks/drags, or operate Windows…"
+          ></textarea>
+          <div class="composer-actions">
+            <span class="shortcut-hint">Enter to send · Shift+Enter for new line</span>
+            <button id="send-btn" class="btn btn-primary" type="button">Send</button>
+          </div>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Model Manager Modal -->
+  <div id="manager-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="manager-title">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <div>
+          <h2 id="manager-title" class="modal-title">Model Manager</h2>
+          <p class="modal-subtitle">External API models (API keys are encrypted in OS storage)</p>
+        </div>
+        <button id="manager-close-x" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="external-model-list" class="model-list"></div>
+      <div class="modal-footer">
+        <div class="btn-row">
+          <button id="add-api-btn" class="btn btn-primary" type="button">Add API model</button>
+          <button id="edit-api-btn" class="btn btn-secondary" type="button">Edit</button>
+          <button id="remove-api-btn" class="btn btn-danger" type="button">Remove</button>
+        </div>
+        <button id="manager-close-btn" class="btn btn-ghost" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit API Model Modal -->
+  <div id="edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="edit-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="edit-title" class="modal-title">Add API model</h2>
+        <button id="edit-close-x" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="edit-model-form" class="form-grid">
+        <label class="field">
+          <span>Display name</span>
+          <input id="field-name" class="input-control" type="text" placeholder="e.g. Groq GPT-OSS 120B" required />
+        </label>
+        <label class="field">
+          <span>Provider</span>
+          <select id="field-provider" class="input-control"></select>
+        </label>
+        <label class="field">
+          <span>Model ID</span>
+          <input id="field-model" class="input-control" type="text" placeholder="e.g. openai/gpt-oss-120b" required />
+        </label>
+        <label class="field">
+          <span>API base URL</span>
+          <input id="field-endpoint" class="input-control" type="url" required />
+        </label>
+        <label class="field">
+          <span>API key</span>
+          <input
+            id="field-key"
+            class="input-control"
+            type="password"
+            placeholder="Enter API key; leave blank to keep the saved key"
+          />
+        </label>
+        <p class="form-hint">
+          OpenAI, Groq, DeepSeek, OpenRouter, Mistral and Custom use OpenAI-compatible Chat Completions.
+          Claude and Gemini use their native API formats. Use the exact model ID from the provider's documentation.
+        </p>
+        <div id="form-error" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <span></span>
+          <div class="btn-row">
+            <button id="edit-cancel-btn" class="btn btn-ghost" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Jarvis AI Agent</string>
+    <string name="accessibility_service_label">Jarvis AI Automation Service</string>
+    <string name="accessibility_service_description">Allows Jarvis AI Agent to read on-screen content (such as Gmail messages) and automate taps, typing, scrolling, and navigation across apps you instruct it to operate.</string>
+</resources>
