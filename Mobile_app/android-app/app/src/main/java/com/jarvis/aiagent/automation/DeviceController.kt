@@ -52,7 +52,7 @@ object DeviceController {
             .sortedBy { it.label.lowercase() }
     }
 
-    fun openApp(context: Context, query: String): String {
+    suspend fun openApp(context: Context, query: String): String {
         val raw = query.trim()
         if (raw.isEmpty()) return "App name is required."
 
@@ -65,7 +65,7 @@ object DeviceController {
             if (launch != null) {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(launch)
-                return "Opened $directPackage."
+                return awaitAppForeground(context, directPackage, directPackage)
             }
         }
 
@@ -79,11 +79,30 @@ object DeviceController {
             if (launch != null) {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(launch)
-                return "Opened ${match.label} (${match.packageName})."
+                return awaitAppForeground(context, match.packageName, "${match.label} (${match.packageName})")
             }
         }
 
         return "Could not find installed app matching \"$raw\". Try list_apps first."
+    }
+
+    private suspend fun awaitAppForeground(context: Context, targetPkg: String, displayName: String): String {
+        val service = JarvisAccessibilityService.instance ?: return "Launched $displayName."
+        var current = service.currentPackageName()
+        repeat(10) {
+            if (current == targetPkg || (current != null && current != context.packageName)) {
+                delay(350L)
+                val settled = service.currentPackageName() ?: current
+                return if (settled == targetPkg) {
+                    "Opened $displayName."
+                } else {
+                    "Launched $displayName (current screen: $settled)."
+                }
+            }
+            delay(250L)
+            current = service.currentPackageName()
+        }
+        return "Launched $displayName, but foreground app is still ${current ?: "unknown"}. Wait a second or ask the user to switch/unlock."
     }
 
     fun openMapsDirections(
@@ -150,9 +169,19 @@ object DeviceController {
                 val apps = listInstalledApps(context, filter)
                 if (apps.isEmpty()) {
                     "No matching launchable apps found."
+                } else if (filter.isNotBlank()) {
+                    "Matching apps (${apps.size}):\n" +
+                        apps.take(30).joinToString("\n") { "${it.label} (${it.packageName})" }
                 } else {
-                    "Installed apps (${apps.size}):\n" +
-                        apps.take(120).joinToString("\n") { "${it.label} -> ${it.packageName}" }
+                    val shown = apps.take(60)
+                    val joined = buildString {
+                        for (app in shown) {
+                            if (length + app.label.length + 2 > 1400) break
+                            if (isNotEmpty()) append(", ")
+                            append(app.label)
+                        }
+                    }
+                    "Installed apps (${apps.size}): $joined"
                 }
             }
 
@@ -172,19 +201,71 @@ object DeviceController {
                     "Accessibility Service is not enabled. Enable 'Jarvis AI Automation Service' in Android Settings."
                 } else {
                     val (pkg, nodes) = service.readScreenNodes()
-                    val lines = nodes.take(120).map { n ->
-                        val flags = buildList {
-                            if (n.clickable) add("click")
-                            if (n.editable) add("edit")
-                            if (n.scrollable) add("scroll")
-                        }.joinToString(",")
-                        val label = listOf(n.text, n.contentDesc).filter { it.isNotEmpty() }.joinToString(" | ")
-                        "[${n.index}] (${n.centerX},${n.centerY}) ${n.className}" +
-                            (if (flags.isNotEmpty()) " [$flags]" else "") +
-                            (if (n.resourceId.isNotEmpty()) " #${n.resourceId}" else "") +
-                            ": ${label.ifEmpty { "(no text)" }}"
+                    if (pkg == context.packageName) {
+                        "Current foreground app is Jarvis Mobile itself ($pkg). Do not tap or read Jarvis UI — call open_app to open the target app first (or ask the user if waiting for input/unlock)."
+                    } else {
+                        val lines = mutableListOf<String>()
+                        var charCount = 0
+                        val maxLines = 80
+                        val maxChars = 2800
+                        var truncated = false
+                        var skipped = 0
+                        val noisyIdRegex = Regex("(container|selector|wrapper|divider|spacer|background|scrim|root|holder)$", RegexOption.IGNORE_CASE)
+
+                        for (n in nodes) {
+                            val cleanText = n.text.replace(Regex("\\s+"), " ").trim()
+                            val cleanDesc = n.contentDesc.replace(Regex("\\s+"), " ").trim()
+                            val maxLabelLen = if (n.clickable) 140 else 400
+                            val label = buildList {
+                                if (cleanText.isNotEmpty()) add(cleanText)
+                                if (cleanDesc.isNotEmpty() && !cleanDesc.equals(cleanText, ignoreCase = true)) {
+                                    add(cleanDesc)
+                                }
+                            }.joinToString(" | ").let {
+                                if (it.length > maxLabelLen) it.take(maxLabelLen - 3) + "..." else it
+                            }
+
+                            // Skip unlabeled layout/clickable wrappers with no useful identifier.
+                            val rawId = if (label.isEmpty()) n.resourceId.take(32) else ""
+                            val usefulId = if (rawId.isNotEmpty() && !noisyIdRegex.containsMatchIn(rawId)) rawId else ""
+                            if (label.isEmpty() && !n.editable && !n.scrollable && usefulId.isEmpty()) {
+                                skipped++
+                                continue
+                            }
+
+                            val flags = buildList {
+                                if (n.clickable) add("click")
+                                if (n.editable) add("edit")
+                                if (n.scrollable) add("scroll")
+                            }.joinToString(",")
+
+                            val line = buildString {
+                                append('[').append(n.index).append(']')
+                                if (flags.isNotEmpty()) append(" (").append(flags).append(')')
+                                if (label.isNotEmpty()) {
+                                    append(' ').append(label)
+                                } else if (usefulId.isNotEmpty()) {
+                                    append(" #").append(usefulId)
+                                } else {
+                                    append(' ').append(n.className)
+                                }
+                            }
+
+                            if (lines.size >= maxLines || charCount + line.length + 1 > maxChars) {
+                                truncated = true
+                                break
+                            }
+                            lines.add(line)
+                            charCount += line.length + 1
+                        }
+
+                        val note = when {
+                            truncated -> "\n... (truncated, showing ${lines.size} of ${nodes.size} nodes)"
+                            skipped > 0 -> "\n($skipped unlabeled nodes omitted)"
+                            else -> ""
+                        }
+                        "App: $pkg\n${lines.joinToString("\n")}$note"
                     }
-                    "Foreground app: $pkg\nVisible nodes (${nodes.size}, showing ${lines.size}):\n${lines.joinToString("\n")}"
                 }
             }
 

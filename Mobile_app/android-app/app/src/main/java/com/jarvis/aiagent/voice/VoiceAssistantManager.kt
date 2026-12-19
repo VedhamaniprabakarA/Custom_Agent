@@ -26,7 +26,9 @@ class VoiceAssistantManager(
     private val onStateChanged: (VoiceState, String) -> Unit,
     private val onWakeGreeting: (String) -> Unit,
     private val onCommandRecognized: (String) -> Unit,
-    private val onVoiceError: (String) -> Unit
+    private val onVoiceError: (String) -> Unit,
+    private val onRmsChanged: ((Float) -> Unit)? = null,
+    private val onPartialText: ((String) -> Unit)? = null
 ) : TextToSpeech.OnInitListener {
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -35,6 +37,10 @@ class VoiceAssistantManager(
     private var ttsReady = false
 
     private var wakeModeEnabled = false
+    private var muted = false
+    private var ttsEnabled = true
+    private var speechRate = 0.95f
+    private var speechPitch = 0.84f
     private var currentState = VoiceState.IDLE
 
     private val wakePrefixes = listOf(
@@ -79,13 +85,51 @@ class VoiceAssistantManager(
     private fun configureJarvisMaleVoice() {
         val engine = tts ?: return
         engine.language = Locale.UK
-        engine.setPitch(0.84f)
-        engine.setSpeechRate(0.95f)
+        engine.setPitch(speechPitch)
+        engine.setSpeechRate(speechRate)
 
         val voices = runCatching { engine.voices }.getOrNull().orEmpty()
         val bestMale = selectBestMaleVoice(voices)
         if (bestMale != null) {
             runCatching { engine.voice = bestMale }
+        }
+    }
+
+    fun applyVoiceSettings(enabled: Boolean, rate: Float, pitch: Float) {
+        ttsEnabled = enabled
+        speechRate = rate.coerceIn(0.6f, 1.5f)
+        speechPitch = pitch.coerceIn(0.6f, 1.4f)
+        tts?.setSpeechRate(speechRate)
+        tts?.setPitch(speechPitch)
+        if (!enabled) {
+            tts?.stop()
+        }
+    }
+
+    fun setMuted(isMuted: Boolean) {
+        muted = isMuted
+        if (muted) {
+            tts?.stop()
+            if (currentState == VoiceState.LISTENING_COMMAND) {
+                stopListeningInternal()
+                onRmsChanged?.invoke(0f)
+                updateState(VoiceState.IDLE, "Muted")
+            } else if (currentState == VoiceState.SPEAKING_RESPONSE || currentState == VoiceState.SPEAKING_GREETING) {
+                updateState(VoiceState.IDLE, "Muted")
+            }
+        }
+    }
+
+    fun stopAll() {
+        mainHandler.removeCallbacksAndMessages(null)
+        stopListeningInternal()
+        tts?.stop()
+        onRmsChanged?.invoke(0f)
+        onPartialText?.invoke("")
+        if (wakeModeEnabled && !muted) {
+            scheduleWakeRestart(400L)
+        } else {
+            updateState(VoiceState.IDLE, "Ready")
         }
     }
 
@@ -123,6 +167,7 @@ class VoiceAssistantManager(
         if (!enabled) {
             stopListeningInternal()
             tts?.stop()
+            onRmsChanged?.invoke(0f)
             updateState(VoiceState.IDLE, "Ready")
             return
         }
@@ -142,13 +187,14 @@ class VoiceAssistantManager(
             return
         }
         tts?.stop()
+        onPartialText?.invoke("")
         beginListening(VoiceState.LISTENING_COMMAND, "Listening for your command…")
     }
 
     fun speakAgentReply(text: String) {
         val cleaned = text.trim()
-        if (cleaned.isEmpty() || !ttsReady) {
-            if (wakeModeEnabled) {
+        if (cleaned.isEmpty() || !ttsReady || !ttsEnabled || muted) {
+            if (wakeModeEnabled && !muted) {
                 scheduleWakeRestart(400L)
             }
             return
@@ -204,10 +250,24 @@ class VoiceAssistantManager(
             sr.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {}
                 override fun onBeginningOfSpeech() {}
-                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onRmsChanged(rmsdB: Float) {
+                    val normalized = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+                    onRmsChanged?.invoke(normalized)
+                }
                 override fun onBufferReceived(buffer: ByteArray?) {}
-                override fun onEndOfSpeech() {}
-                override fun onPartialResults(partialResults: Bundle?) {}
+                override fun onEndOfSpeech() {
+                    onRmsChanged?.invoke(0f)
+                }
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (partial.isNotEmpty() && currentState == VoiceState.LISTENING_COMMAND) {
+                        onPartialText?.invoke(partial)
+                    }
+                }
                 override fun onEvent(eventType: Int, params: Bundle?) {}
 
                 override fun onError(error: Int) {
@@ -254,7 +314,7 @@ class VoiceAssistantManager(
                 )
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
                 putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             }
             sr.startListening(intent)
         }
@@ -267,6 +327,8 @@ class VoiceAssistantManager(
         }
 
         if (currentState == VoiceState.LISTENING_COMMAND) {
+            onRmsChanged?.invoke(0f)
+            onPartialText?.invoke(spoken)
             updateState(VoiceState.IDLE, "Processing command…")
             onCommandRecognized(spoken)
             return

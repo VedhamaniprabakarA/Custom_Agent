@@ -23,17 +23,17 @@ const OVERLAY_INIT_SCRIPT = () => {
   const ensureDom = () => {
     const host = document.body || document.documentElement;
     if (!host) return null;
-    let root = document.getElementById('vj-ai-pointer-root');
+    let root = document.getElementById('Jarvis-ai-pointer-root');
     if (root) return root;
 
     root = document.createElement('div');
-    root.id = 'vj-ai-pointer-root';
+    root.id = 'Jarvis-ai-pointer-root';
     root.style.cssText =
       'position:fixed;inset:0;pointer-events:none;z-index:2147483647;overflow:hidden;';
 
     const style = document.createElement('style');
     style.textContent = `
-      #vj-ai-cursor {
+      #Jarvis-ai-cursor {
         position: fixed;
         left: 0;
         top: 0;
@@ -44,13 +44,13 @@ const OVERLAY_INIT_SCRIPT = () => {
         filter: drop-shadow(0 3px 10px rgba(0, 163, 254, 0.65));
         will-change: transform;
       }
-      #vj-ai-cursor.pressing svg {
+      #Jarvis-ai-cursor.pressing svg {
         transform: scale(0.84);
       }
-      #vj-ai-cursor svg {
+      #Jarvis-ai-cursor svg {
         transition: transform 90ms ease;
       }
-      #vj-ai-badge {
+      #Jarvis-ai-badge {
         position: fixed;
         left: 0;
         top: 0;
@@ -67,10 +67,10 @@ const OVERLAY_INIT_SCRIPT = () => {
         opacity: 0;
         transition: opacity 120ms ease;
       }
-      #vj-ai-badge.visible {
+      #Jarvis-ai-badge.visible {
         opacity: 1;
       }
-      #vj-ai-highlight {
+      #Jarvis-ai-highlight {
         position: fixed;
         border: 2px solid #00A3FE;
         background: rgba(0, 163, 254, 0.14);
@@ -79,10 +79,10 @@ const OVERLAY_INIT_SCRIPT = () => {
         opacity: 0;
         transition: opacity 140ms ease;
       }
-      #vj-ai-highlight.visible {
+      #Jarvis-ai-highlight.visible {
         opacity: 1;
       }
-      .vj-ai-ripple {
+      .Jarvis-ai-ripple {
         position: fixed;
         width: 18px;
         height: 18px;
@@ -101,17 +101,17 @@ const OVERLAY_INIT_SCRIPT = () => {
     root.appendChild(style);
 
     const svgLayer = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svgLayer.id = 'vj-ai-drag-svg';
+    svgLayer.id = 'Jarvis-ai-drag-svg';
     svgLayer.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;';
     const dragLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    dragLine.id = 'vj-ai-drag-line';
+    dragLine.id = 'Jarvis-ai-drag-line';
     dragLine.setAttribute('stroke', '#FC1D95');
     dragLine.setAttribute('stroke-width', '2.5');
     dragLine.setAttribute('stroke-dasharray', '6 5');
     dragLine.setAttribute('stroke-linecap', 'round');
     dragLine.style.display = 'none';
     const startDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-    startDot.id = 'vj-ai-drag-dot';
+    startDot.id = 'Jarvis-ai-drag-dot';
     startDot.setAttribute('r', '5');
     startDot.setAttribute('fill', '#00A3FE');
     startDot.setAttribute('stroke', '#ffffff');
@@ -122,11 +122,11 @@ const OVERLAY_INIT_SCRIPT = () => {
     root.appendChild(svgLayer);
 
     const highlight = document.createElement('div');
-    highlight.id = 'vj-ai-highlight';
+    highlight.id = 'Jarvis-ai-highlight';
     root.appendChild(highlight);
 
     const cursor = document.createElement('div');
-    cursor.id = 'vj-ai-cursor';
+    cursor.id = 'Jarvis-ai-cursor';
     cursor.innerHTML = `
       <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M5 3L22.5 14.2L14.2 16.4L10.2 24L5 3Z" fill="#00A3FE" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
@@ -135,7 +135,7 @@ const OVERLAY_INIT_SCRIPT = () => {
     root.appendChild(cursor);
 
     const badge = document.createElement('div');
-    badge.id = 'vj-ai-badge';
+    badge.id = 'Jarvis-ai-badge';
     root.appendChild(badge);
 
     host.appendChild(root);
@@ -146,8 +146,8 @@ const OVERLAY_INIT_SCRIPT = () => {
     setPos(x, y, label = '', pressing = false) {
       const root = ensureDom();
       if (!root) return;
-      const cursor = document.getElementById('vj-ai-cursor');
-      const badge = document.getElementById('vj-ai-badge');
+      const cursor = document.getElementById('Jarvis-ai-cursor');
+      const badge = document.getElementById('Jarvis-ai-badge');
       if (cursor) {
         cursor.style.transform = `translate3d(${Math.round(x - 4)}px, ${Math.round(y - 3)}px, 0)`;
         cursor.classList.toggle('pressing', Boolean(pressing));
@@ -166,7 +166,7 @@ const OVERLAY_INIT_SCRIPT = () => {
       const root = ensureDom();
       if (!root) return;
       const el = document.createElement('div');
-      el.className = 'vj-ai-ripple';
+      el.className = 'Jarvis-ai-ripple';
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
       root.appendChild(el);
@@ -174,7 +174,7 @@ const OVERLAY_INIT_SCRIPT = () => {
     },
     highlightRect(rect) {
       ensureDom();
-      const box = document.getElementById('vj-ai-highlight');
+      const box = document.getElementById('Jarvis-ai-highlight');
       if (!box) return;
       if (!rect) {
         box.classList.remove('visible');
@@ -188,8 +188,8 @@ const OVERLAY_INIT_SCRIPT = () => {
     },
     setDragLine(x1, y1, x2, y2, active) {
       ensureDom();
-      const line = document.getElementById('vj-ai-drag-line');
-      const dot = document.getElementById('vj-ai-drag-dot');
+      const line = document.getElementById('Jarvis-ai-drag-line');
+      const dot = document.getElementById('Jarvis-ai-drag-dot');
       if (!line || !dot) return;
       if (!active) {
         line.style.display = 'none';

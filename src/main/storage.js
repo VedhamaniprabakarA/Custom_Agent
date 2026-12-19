@@ -12,7 +12,7 @@ try {
   electronSafeStorage = null;
 }
 
-const APP_NAME = 'VJ-AI Agent';
+const APP_NAME = 'Jarvis-AI Agent';
 const SETTINGS_DIR = path.join(process.env.APPDATA || os.homedir(), APP_NAME);
 const SETTINGS_FILE = path.join(SETTINGS_DIR, 'settings.json');
 const SECRETS_FILE = path.join(SETTINGS_DIR, 'secrets.enc.json');

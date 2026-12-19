@@ -64,11 +64,32 @@ data class InstalledAppInfo(
     val packageName: String
 )
 
+enum class JarvisCoreState(val label: String) {
+    IDLE("IDLE"),
+    LISTENING("LISTENING"),
+    THINKING("THINKING"),
+    PROCESSING("PROCESSING"),
+    SPEAKING("SPEAKING"),
+    EXECUTING("EXECUTING"),
+    ERROR("ERROR")
+}
+
+sealed class ModelTestStatus {
+    data object Untested : ModelTestStatus()
+    data object Testing : ModelTestStatus()
+    data class Success(val latencyMs: Long, val detail: String) : ModelTestStatus()
+    data class Failure(val reason: String) : ModelTestStatus()
+}
+
 sealed class TranscriptItem(val id: String) {
     data class ChatBubble(
         val itemId: String,
         val isUser: Boolean,
-        val text: String
+        val text: String,
+        val timestampMs: Long = System.currentTimeMillis(),
+        val isError: Boolean = false,
+        val isVoice: Boolean = false,
+        val attachmentName: String? = null
     ) : TranscriptItem(itemId)
 
     data class ActionCard(
@@ -76,7 +97,8 @@ sealed class TranscriptItem(val id: String) {
         val call: ToolCall,
         val autoExecuted: Boolean,
         val status: ActionStatus,
-        val result: String? = null
+        val result: String? = null,
+        val timestampMs: Long = System.currentTimeMillis()
     ) : TranscriptItem(itemId)
 }
 
@@ -84,6 +106,7 @@ enum class ActionStatus {
     PENDING_APPROVAL,
     RUNNING,
     COMPLETED,
+    FAILED,
     DECLINED
 }
 

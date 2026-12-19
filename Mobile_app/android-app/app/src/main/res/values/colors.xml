@@ -1,5 +1,7 @@
 <resources>
-    <color name="deep_black">#000000</color>
-    <color name="neon_blue">#00A3FE</color>
-    <color name="neon_rose">#FC1D95</color>
+    <color name="deep_black">#050812</color>
+    <color name="launcher_bg">#050914</color>
+    <color name="surface_navy">#0C1424</color>
+    <color name="neon_blue">#00D9FF</color>
+    <color name="neon_rose">#FF36B8</color>
 </resources>

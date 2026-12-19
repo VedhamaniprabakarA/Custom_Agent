@@ -150,12 +150,12 @@ class JarvisVoiceService : Service() {
                     state.voiceState == VoiceState.LISTENING_COMMAND ||
                     state.busy
                 ) {
-                    Color.parseColor("#FC1D95")
+                    Color.parseColor("#FF36B8")
                 } else {
-                    Color.parseColor("#00A3FE")
+                    Color.parseColor("#00D9FF")
                 }
                 pillBackground?.setStroke(3, borderColor)
-                pillStatusText?.setTextColor(if (active) borderColor else Color.WHITE)
+                pillStatusText?.setTextColor(if (active) borderColor else Color.parseColor("#F2F7FF"))
             }
         }
     }
@@ -167,9 +167,9 @@ class JarvisVoiceService : Service() {
         val density = resources.displayMetrics.density
 
         val bg = GradientDrawable().apply {
-            setColor(Color.argb(235, 0, 0, 0))
+            setColor(Color.argb(238, 12, 20, 36))
             cornerRadius = 24f * density
-            setStroke((1.5f * density).toInt(), Color.parseColor("#00A3FE"))
+            setStroke((1.5f * density).toInt(), Color.parseColor("#00D9FF"))
         }
         pillBackground = bg
 
@@ -201,7 +201,7 @@ class JarvisVoiceService : Service() {
         val label = TextView(this).apply {
             text = "Hey Jarvis"
             textSize = 11f
-            setTextColor(Color.parseColor("#00A3FE"))
+            setTextColor(Color.parseColor("#00D9FF"))
             setPadding((6 * density).toInt(), 0, 0, 0)
         }
         pillStatusText = label

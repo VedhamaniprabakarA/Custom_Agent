@@ -15,6 +15,7 @@ class JarvisAccessibilityService : AccessibilityService() {
 
     private var cachedNodes: List<AccessibilityNodeInfo> = emptyList()
     private var cachedInfos: List<UiNodeInfo> = emptyList()
+    private var cachedPackage: String? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -35,6 +36,8 @@ class JarvisAccessibilityService : AccessibilityService() {
         }
         super.onDestroy()
     }
+
+    fun currentPackageName(): String? = rootInActiveWindow?.packageName?.toString()
 
     fun readScreenNodes(): Pair<String, List<UiNodeInfo>> {
         val root = rootInActiveWindow ?: return "unknown" to emptyList()
@@ -89,11 +92,20 @@ class JarvisAccessibilityService : AccessibilityService() {
         traverse(root)
         cachedNodes = rawNodes
         cachedInfos = infos
+        cachedPackage = pkg
         return pkg to infos
     }
 
     suspend fun tapNodeOrPoint(index: Int?, x: Float?, y: Float?): String {
+        val activePkg = currentPackageName()
+        if (activePkg == packageName) {
+            return "Currently on Jarvis Mobile itself ($packageName). Call open_app to open the target app first."
+        }
         if (index != null) {
+            val expectedPkg = cachedPackage
+            if (expectedPkg != null && activePkg != null && expectedPkg != activePkg) {
+                return "Screen changed since last read_screen (expected $expectedPkg, now $activePkg). Call read_screen again before tapping."
+            }
             val node = cachedNodes.getOrNull(index)
             val info = cachedInfos.getOrNull(index)
                 ?: return "Element index $index not found. Call read_screen first."
@@ -133,6 +145,16 @@ class JarvisAccessibilityService : AccessibilityService() {
     }
 
     suspend fun typeText(index: Int?, text: String, submit: Boolean): String {
+        val activePkg = currentPackageName()
+        if (activePkg == packageName) {
+            return "Currently on Jarvis Mobile itself ($packageName). Call open_app to open the target app first."
+        }
+        if (index != null) {
+            val expectedPkg = cachedPackage
+            if (expectedPkg != null && activePkg != null && expectedPkg != activePkg) {
+                return "Screen changed since last read_screen (expected $expectedPkg, now $activePkg). Call read_screen again before typing."
+            }
+        }
         val targetNode = if (index != null) {
             cachedNodes.getOrNull(index)
                 ?: return "Input index $index not found. Call read_screen first."
@@ -171,6 +193,10 @@ class JarvisAccessibilityService : AccessibilityService() {
     }
 
     suspend fun swipeDirection(direction: String): String {
+        val activePkg = currentPackageName()
+        if (activePkg == packageName) {
+            return "Currently on Jarvis Mobile itself ($packageName). Call open_app to open the target app first."
+        }
         val metrics = resources.displayMetrics
         val w = metrics.widthPixels.toFloat()
         val h = metrics.heightPixels.toFloat()

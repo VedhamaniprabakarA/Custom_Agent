@@ -11,7 +11,7 @@ except ImportError:  # During first-run before optional keyring installation.
     keyring = None
 
 
-APP_NAME = "VJ-AI Agent"
+APP_NAME = "Jarvis-AI Agent"
 SETTINGS_DIR = Path(os.environ.get("APPDATA", Path.home())) / APP_NAME
 SETTINGS_FILE = SETTINGS_DIR / "settings.json"
 _session_keys: dict[str, str] = {}

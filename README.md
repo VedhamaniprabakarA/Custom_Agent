@@ -1,4 +1,4 @@
-# VJ-AI Agent — Python for Windows
+# Jarvis-AI Agent — Python for Windows
 
 A native Python/Qt desktop agent. It supports both local Ollama models and external OpenAI-compatible APIs, while requiring review and approval before any Windows or browser action.
 
@@ -19,7 +19,7 @@ Examples of API base URLs:
 - Groq: `https://api.groq.com/openai/v1`
 - DeepSeek: `https://api.deepseek.com`
 
-Model settings are saved in `%APPDATA%\VJ-AI Agent\settings.json`. API keys are never placed in that file; with `keyring` installed, they are stored in Windows Credential Manager. Without it, a key is retained only for the current app session.
+Model settings are saved in `%APPDATA%\Jarvis-AI Agent\settings.json`. API keys are never placed in that file; with `keyring` installed, they are stored in Windows Credential Manager. Without it, a key is retained only for the current app session.
 
 ## Build an EXE
 
@@ -28,7 +28,7 @@ python -m pip install -r requirements-build.txt
 .\build.ps1
 ```
 
-The executable is produced at `release\VJ-AI-Agent.exe`.
+The executable is produced at `release\Jarvis-AI-Agent.exe`.
 
 ## Action safety
 
